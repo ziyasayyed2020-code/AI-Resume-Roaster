@@ -1,4 +1,4 @@
-
+v
 import formidable from "formidable";
 import fs from "fs/promises";
 import path from "path";
@@ -19,7 +19,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const uploadDir = path.join(process.cwd(), "uploads");
+    // Use temporary storage on Vercel and local storage on your computer.
+    const uploadDir = process.env.VERCEL
+      ? path.join("/tmp", "uploads")
+      : path.join(process.cwd(), "uploads");
 
     await fs.mkdir(uploadDir, { recursive: true });
 
@@ -46,13 +49,12 @@ export default async function handler(req, res) {
 
     await fs.rename(uploadedFile.filepath, newPath);
 
-    // Extract text from the uploaded PDF
     const extractedText = await parsePDF(newPath);
 
     return res.status(200).json({
       message: "Resume uploaded and text extracted successfully!",
       filename: newFilename,
-      extractedText: extractedText,
+      extractedText,
     });
 
   } catch (error) {
