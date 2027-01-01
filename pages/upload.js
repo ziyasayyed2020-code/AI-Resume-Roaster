@@ -39,38 +39,51 @@ export default function Upload() {
     setFile(selectedFile);
   }
 
-  async function handleUpload() {
-    if (!file) return;
+  
+async function handleUpload() {
+  if (!file) return;
 
-    setLoading(true);
-    setError("");
-    setMessage("");
-    setResumeText("");
-    setFeedback(null);
+  setLoading(true);
+  setError("");
+  setMessage("");
+  setResumeText("");
+  setFeedback(null);
+
+  try {
+    const formData = new FormData();
+    formData.append("resume", file);
+
+    const response = await fetch("/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    const responseText = await response.text();
+
+    let data;
 
     try {
-      const formData = new FormData();
-      formData.append("resume", file);
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Upload failed.");
-      }
-
-      setMessage(data.message);
-      setResumeText(data.extractedText || "");
-    } catch (err) {
-      setError(err.message || "Something went wrong.");
-    } finally {
-      setLoading(false);
+      data = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        `Server returned an unexpected response (HTTP ${response.status}). Please check the Vercel deployment logs.`
+      );
     }
+
+    if (!response.ok) {
+      throw new Error(data.error || `Upload failed (HTTP ${response.status}).`);
+    }
+
+    setMessage(data.message);
+    setResumeText(data.extractedText || "");
+
+  } catch (err) {
+    setError(err.message || "Something went wrong.");
+  } finally {
+    setLoading(false);
   }
+}
+
 
   async function handleAnalyze() {
     if (!resumeText) return;
